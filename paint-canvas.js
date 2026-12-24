@@ -217,7 +217,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     '}'
   ].join('\n');
 
-  // 3. Viscous Gaussian Fluid Warp + Localized Subtractive KM Blending + Impasto Ripples
+  // 3. Incompressible Vortex-Dipole Fluid Flow + Decoupled Color/Height Advection + KM Blending
   var FRAG_SMEAR = [
     'precision highp float;',
     'uniform sampler2D uPaint;',
@@ -234,6 +234,9 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     'uniform vec3 uTargetRgb;',
     'uniform float uConvergeStrength;',
     'uniform float uMassRestore;',
+    'uniform vec2 uCentroid;',
+    'uniform float uTargetRad;',
+    'uniform float uGatherStrength;',
     'uniform float uPhaseSeed;',
     'uniform int uTargetIsMeta;',
     'varying vec2 vUv;',
@@ -258,82 +261,102 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     '  vec2 aA = vec2(uPrev.x * uAspect, uPrev.y);',
     '  vec2 bA = vec2(uCurr.x * uAspect, uCurr.y);',
     '  float segT;',
-    '  float dist = distToSeg(pA, aA, bA, segT);',
-    '  float rad = uBrushRad;',
-    '  float rn = dist / max(0.001, rad);',
-    '  float w = exp(-rn * rn * 1.65) * brushOnPaint;',
-    '  // NEVER resample untouched paint outside the smooth Gaussian footprint!',
-    '  if (w < 0.004) {',
-    '    gl_FragColor = (uTargetIsMeta == 1) ? origM : origP;',
-    '    return;',
-    '  }',
+    '  distToSeg(pA, aA, bA, segT);',
     '  vec2 velA = bA - aA;',
     '  float speed = length(velA);',
     '  vec2 dirA = speed > 1e-5 ? (velA / speed) : vec2(1.0, 0.0);',
     '  vec2 perpA = vec2(-dirA.y, dirA.x);',
     '  vec2 segCenterA = mix(aA, bA, segT);',
     '  vec2 relA = pA - segCenterA;',
-    '  // Viscous Gaussian fluid warp: creamy acrylic-gel flow (cohesive, zero tearing!)',
-    '  float advectScale = min(speed * 0.92, rad * 0.56) * brushOnPaint;',
-    '  vec2 warpA = dirA * advectScale * w;',
     '  float along = dot(relA, dirA);',
     '  float across = dot(relA, perpA);',
-    '  vec2 srcUv = clamp(vec2((pA.x - warpA.x) / uAspect, pA.y - warpA.y), vec2(0.002), vec2(0.998));',
-    '  vec4 advP = texture2D(uPaint, srcUv);',
-    '  vec4 advM = texture2D(uMeta, srcUv);',
-    '  // Neighbor taps scaled for compact dollops',
-    '  vec2 offR = vec2(uTexel.x * 4.0, uTexel.y * 4.0);',
-    '  vec4 n1 = texture2D(uPaint, clamp(srcUv + vec2( offR.x, 0.0), 0.002, 0.998));',
-    '  vec4 n2 = texture2D(uPaint, clamp(srcUv + vec2(-offR.x, 0.0), 0.002, 0.998));',
-    '  vec4 n3 = texture2D(uPaint, clamp(srcUv + vec2(0.0,  offR.y), 0.002, 0.998));',
-    '  vec4 n4 = texture2D(uPaint, clamp(srcUv + vec2(0.0, -offR.y), 0.002, 0.998));',
-    '  vec2 offB = vec2(uTexel.x * 10.0, uTexel.y * 10.0);',
-    '  vec4 b1 = texture2D(uPaint, clamp(srcUv + vec2( offB.x,  offB.y * 0.5), 0.002, 0.998));',
-    '  vec4 b2 = texture2D(uPaint, clamp(srcUv + vec2(-offB.x, -offB.y * 0.5), 0.002, 0.998));',
-    '  vec4 b3 = texture2D(uPaint, clamp(srcUv + vec2(-offB.x * 0.5,  offB.y), 0.002, 0.998));',
-    '  vec4 b4 = texture2D(uPaint, clamp(srcUv + vec2( offB.x * 0.5, -offB.y), 0.002, 0.998));',
-    '  float avgNH = (n1.a + n2.a + n3.a + n4.a) * 0.25;',
-    '  // Gentle cohesive Jacobian + closed-loop volume conservation (no wake gashes or rim erasure!)',
-    '  float jac = clamp(1.0 + 0.35 * (along / max(1e-5, rad * rad)) * advectScale * w, 0.90, 1.12);',
-    '  float nextH = clamp(mix(advP.a, mix(advP.a, avgNH, 0.16), w * 0.35) * jac, 0.0, 0.98);',
-    '  if (nextH > 0.045) nextH = clamp(nextH * uMassRestore, 0.0, 0.98);',
+    '  float rad = uBrushRad;',
+    '  float aN = along / max(0.001, rad);',
+    '  float cN = across / max(0.001, rad);',
+    '  float r2 = aN * aN + cN * cN;',
+    '  float g = exp(-r2 * 1.45) * brushOnPaint;',
+    '  // NEVER resample untouched paint outside the smooth Gaussian footprint!',
+    '  if (g < 0.003) {',
+    '    gl_FragColor = (uTargetIsMeta == 1) ? origM : origP;',
+    '    return;',
+    '  }',
+    '  // Exact 2D divergence-free (div(v) === 0) streamfunction curl',
+    '  float vAlong = (1.0 - 2.90 * cN * cN) * g;',
+    '  float vAcross = (2.90 * aN * cN) * g;',
+    '  // Decoupled Color Warp: ultra-fluid glossy swirling ribbons',
+    '  float scaleC = min(speed * 1.15, rad * 0.56) * brushOnPaint;',
+    '  vec2 velC = dirA * (vAlong * 0.82 + g * 0.28) + perpA * (vAcross * 0.82);',
+    '  vec2 warpC = velC * scaleC;',
+    '  vec2 srcUvC = clamp(vec2((pA.x - warpC.x) / uAspect, pA.y - warpC.y), vec2(0.002), vec2(0.998));',
+    '  vec4 advC = texture2D(uPaint, srcUvC);',
+    '  vec4 advMC = texture2D(uMeta, srcUvC);',
+    '  // Decoupled Height Warp: incompressible + gentle centripetal gathering (ZERO holes, ZERO spreading)',
+    '  float scaleH = min(speed * 0.62, rad * 0.24) * brushOnPaint;',
+    '  vec2 velH = dirA * vAlong + perpA * vAcross;',
+    '  vec2 toCenA = vec2((uCentroid.x - vUv.x) * uAspect, uCentroid.y - vUv.y);',
+    '  float dCen = length(toCenA);',
+    '  float outerMask = smoothstep(uTargetRad * 0.78, uTargetRad * 1.38, dCen) * g;',
+    '  vec2 gatherVel = (dCen > 1e-4 ? (toCenA / dCen) : vec2(0.0)) * (uGatherStrength * outerMask * rad * 0.14);',
+    '  vec2 warpH = velH * scaleH + gatherVel;',
+    '  vec2 srcUvH = clamp(vec2((pA.x - warpH.x) / uAspect, pA.y - warpH.y), vec2(0.002), vec2(0.998));',
+    '  vec4 advH = texture2D(uPaint, srcUvH);',
+    '  vec4 advMH = texture2D(uMeta, srcUvH);',
+    '  // Preserve height strictly without blurring or Jacobian thinning',
+    '  float nextH = advH.a;',
+    '  if (nextH > 0.14) {',
+    '    nextH = mix(nextH, max(nextH, 0.56), 0.05 * g);',
+    '  }',
+    '  if (nextH > 0.04) {',
+    '    nextH = clamp(nextH * uMassRestore, 0.0, 0.96);',
+    '  }',
     '  if (uTargetIsMeta == 1) {',
-    '    float nextW = advM.r;',
+    '    float nextW = max(advMC.r, advMH.r);',
     '    if (nextH > 0.035) {',
-    '      nextW = clamp(max(nextW, origM.r * 0.85) + w * 0.55 * smoothstep(0.001, 0.012, speed + 0.003), 0.0, 1.0);',
+    '      nextW = clamp(max(nextW, origM.r * 0.85) + g * 0.58 * smoothstep(0.001, 0.012, speed + 0.003), 0.0, 1.0);',
     '    } else {',
     '      nextW = 0.0;',
     '    }',
     '    // Subtle trowel micro-ripples along perpendicular blade axis',
     '    float ripple = 0.5 + 0.42 * sin(across * 165.0 + uPhaseSeed) * 0.5 + 0.20 * sin(across * 310.0 - uPhaseSeed * 0.7);',
-    '    float nextRip = mix(advM.g, ripple, w * 0.26 * smoothstep(0.04, 0.25, nextH));',
-    '    nextRip = mix(nextRip, 0.5, w * 0.08);',
+    '    float nextRip = mix(advMC.g, ripple, g * 0.28 * smoothstep(0.04, 0.25, nextH));',
+    '    nextRip = mix(nextRip, 0.5, g * 0.08);',
     '    gl_FragColor = vec4(nextW, clamp(nextRip, 0.0, 1.0), 0.0, 1.0);',
     '    return;',
     '  }',
-    '  vec3 col = advP.a > 0.02 ? advP.rgb : uCarryColor;',
+    '  // Paint-only color guard so empty porcelain never bleeds into swirls',
+    '  vec3 col = advC.a > 0.06 ? advC.rgb : (advH.a > 0.05 ? advH.rgb : (origP.a > 0.05 ? origP.rgb : uCarryColor));',
     '  if (nextH > 0.025) {',
-    '    // Localized subtractive Kubelka-Munk blending with nearby paint (zero muddy gray!)',
+    '    // Neighbor taps around color-advected UV for silky subtractive Kubelka-Munk blending',
+    '    vec2 offR = vec2(uTexel.x * 4.0, uTexel.y * 4.0);',
+    '    vec4 n1 = texture2D(uPaint, clamp(srcUvC + vec2( offR.x, 0.0), 0.002, 0.998));',
+    '    vec4 n2 = texture2D(uPaint, clamp(srcUvC + vec2(-offR.x, 0.0), 0.002, 0.998));',
+    '    vec4 n3 = texture2D(uPaint, clamp(srcUvC + vec2(0.0,  offR.y), 0.002, 0.998));',
+    '    vec4 n4 = texture2D(uPaint, clamp(srcUvC + vec2(0.0, -offR.y), 0.002, 0.998));',
+    '    vec2 offB = vec2(uTexel.x * 10.0, uTexel.y * 10.0);',
+    '    vec4 b1 = texture2D(uPaint, clamp(srcUvC + vec2( offB.x,  offB.y * 0.5), 0.002, 0.998));',
+    '    vec4 b2 = texture2D(uPaint, clamp(srcUvC + vec2(-offB.x, -offB.y * 0.5), 0.002, 0.998));',
+    '    vec4 b3 = texture2D(uPaint, clamp(srcUvC + vec2(-offB.x * 0.5,  offB.y), 0.002, 0.998));',
+    '    vec4 b4 = texture2D(uPaint, clamp(srcUvC + vec2( offB.x * 0.5, -offB.y), 0.002, 0.998));',
     '    vec3 bCol = col;',
-    '    if (n1.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n1.rgb, w * 0.16 * clamp(n1.a, 0.2, 1.0)); }',
-    '    if (n2.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n2.rgb, w * 0.16 * clamp(n2.a, 0.2, 1.0)); }',
-    '    if (n3.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n3.rgb, w * 0.16 * clamp(n3.a, 0.2, 1.0)); }',
-    '    if (n4.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n4.rgb, w * 0.16 * clamp(n4.a, 0.2, 1.0)); }',
-    '    if (b1.a > 0.06) { bCol = mixPigmentsGLSL(bCol, b1.rgb, w * 0.10 * clamp(b1.a, 0.2, 1.0)); }',
-    '    if (b2.a > 0.06) { bCol = mixPigmentsGLSL(bCol, b2.rgb, w * 0.10 * clamp(b2.a, 0.2, 1.0)); }',
-    '    if (b3.a > 0.06) { bCol = mixPigmentsGLSL(bCol, b3.rgb, w * 0.10 * clamp(b3.a, 0.2, 1.0)); }',
-    '    if (b4.a > 0.06) { bCol = mixPigmentsGLSL(bCol, b4.rgb, w * 0.10 * clamp(b4.a, 0.2, 1.0)); }',
+    '    if (n1.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n1.rgb, g * 0.17 * clamp(n1.a, 0.2, 1.0)); }',
+    '    if (n2.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n2.rgb, g * 0.17 * clamp(n2.a, 0.2, 1.0)); }',
+    '    if (n3.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n3.rgb, g * 0.17 * clamp(n3.a, 0.2, 1.0)); }',
+    '    if (n4.a > 0.05) { bCol = mixPigmentsGLSL(bCol, n4.rgb, g * 0.17 * clamp(n4.a, 0.2, 1.0)); }',
+    '    if (b1.a > 0.05) { bCol = mixPigmentsGLSL(bCol, b1.rgb, g * 0.11 * clamp(b1.a, 0.2, 1.0)); }',
+    '    if (b2.a > 0.05) { bCol = mixPigmentsGLSL(bCol, b2.rgb, g * 0.11 * clamp(b2.a, 0.2, 1.0)); }',
+    '    if (b3.a > 0.05) { bCol = mixPigmentsGLSL(bCol, b3.rgb, g * 0.11 * clamp(b3.a, 0.2, 1.0)); }',
+    '    if (b4.a > 0.05) { bCol = mixPigmentsGLSL(bCol, b4.rgb, g * 0.11 * clamp(b4.a, 0.2, 1.0)); }',
     '    col = bCol;',
     '    // Gentle blade-carry pigment tint ONLY on existing paint (never creates paint on bare porcelain)',
     '    if (uCarryAmount > 0.06 && nextH > 0.04) {',
-    '      col = mixPigmentsGLSL(col, uCarryColor, w * clamp(uCarryAmount * 0.22, 0.0, 0.26));',
+    '      col = mixPigmentsGLSL(col, uCarryColor, g * clamp(uCarryAmount * 0.22, 0.0, 0.26));',
     '    }',
     '    // Final-polish deterministic convergence ONLY when finishing a full 100% mix',
-    '    if (uConvergeStrength > 0.001 && advM.r > 0.62) {',
-    '      col = mix(col, uTargetRgb, clamp(uConvergeStrength * w, 0.0, 0.45));',
+    '    if (uConvergeStrength > 0.001 && (advMC.r > 0.62 || advMH.r > 0.62)) {',
+    '      col = mix(col, uTargetRgb, clamp(uConvergeStrength * g, 0.0, 0.45));',
     '    }',
     '  }',
-    '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(nextH, 0.0, 1.0));',
+    '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(nextH, 0.0, 0.96));',
     '}'
   ].join('\n');
 
@@ -411,7 +434,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     'void main() {',
     '  vec4 p = texture2D(uPaint, vUv);',
     '  vec4 m = texture2D(uMeta, vUv);',
-    '  vec2 d1 = uTexel * 2.5;',
+    '  vec2 d1 = uTexel * 3.0;',
     '  vec4 n1 = texture2D(uPaint, clamp(vUv + vec2( d1.x, 0.0), 0.001, 0.999));',
     '  vec4 n2 = texture2D(uPaint, clamp(vUv + vec2(-d1.x, 0.0), 0.001, 0.999));',
     '  vec4 n3 = texture2D(uPaint, clamp(vUv + vec2(0.0,  d1.y), 0.001, 0.999));',
@@ -433,18 +456,23 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     '  float avgH = (n1.a + n2.a + n3.a + n4.a + (n5.a + n6.a + n7.a + n8.a) * 0.7) / 6.8;',
     '  float maxNW = max(max(max(m1.r, m2.r), max(m3.r, m4.r)), max(max(m5.r, m6.r), max(m7.r, m8.r)));',
     '  // Leave untouched dollops AND distant empty porcelain 100% untouched!',
-    '  if ((m.r < 0.08 && maxNW < 0.15) || (p.a < 0.005 && maxNH < 0.08)) {',
+    '  if ((m.r < 0.06 && maxNW < 0.12) || (p.a < 0.005 && maxNH < 0.08)) {',
     '    gl_FragColor = (uTargetIsMeta == 1) ? m : p;',
     '    return;',
     '  }',
-    '  float nextH = mix(p.a, avgH, 0.08);',
-    '  // Gently plump worked body so it feels thick & cohesive like glossy gel',
-    '  if (nextH > 0.12) nextH = mix(nextH, max(nextH, 0.54), 0.02);',
-    '  // Exact closed-loop boundary area conservation: never vanishes, never floods slab',
+    '  // Minimal contour smoothing so interior swirls stay crisp & fluid',
+    '  float nextH = mix(p.a, avgH, 0.06);',
+    '  // Phase-field plateau restoration keeps puddle thick & plush',
+    '  if (nextH > 0.15) nextH = mix(nextH, max(nextH, 0.58), 0.08);',
+    '  // Responsive exact closed-loop boundary area conservation',
     '  if (uAreaBias > 0.0) {',
-    '    nextH = clamp(nextH + (maxNH - nextH) * uAreaBias * 0.28, 0.0, 0.96);',
+    '    nextH = clamp(nextH + (maxNH - nextH) * uAreaBias * 0.72, 0.0, 0.96);',
+    '    if (nextH > 0.06) nextH = clamp(nextH + 0.08 * uAreaBias, 0.0, 0.84);',
     '  } else if (uAreaBias < 0.0) {',
-    '    nextH = clamp(nextH - (nextH - minNH) * (-uAreaBias) * 0.26, 0.0, 0.96);',
+    '    nextH = clamp(nextH - (nextH - minNH) * (-uAreaBias) * 0.65, 0.0, 0.96);',
+    '    if (nextH < 0.16 && avgH < 0.18) {',
+    '      nextH = clamp(nextH * (1.0 + uAreaBias * 0.55), 0.0, 0.96);',
+    '    }',
     '  }',
     '  // Compute color & worked weight of worked neighboring paint',
     '  float wSum = 0.0;',
@@ -689,6 +717,11 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     this.initialColorSpread = 90;
     this.targetTotalMass = 0;
     this.targetArea = 0;
+    this.centroidU = 0.5;
+    this.centroidV = 0.5;
+    this.targetRadius = 0.14;
+    this._currentMassRestore = 1.0;
+    this._currentGatherStrength = 0.0;
     this.lastWorkedRatio = 0;
     this.lastRmsDist = 0;
     this.addedPaintHexes = new Set();
@@ -1073,6 +1106,9 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
       initialColorSpread: this.initialColorSpread,
       targetTotalMass: this.targetTotalMass,
       targetArea: this.targetArea,
+      centroidU: this.centroidU,
+      centroidV: this.centroidV,
+      targetRadius: this.targetRadius,
       lastWorkedRatio: this.lastWorkedRatio,
       lastRmsDist: this.lastRmsDist,
       addedPaintHexes: copySet(this.addedPaintHexes),
@@ -1202,8 +1238,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     // Precompute true initial color spread & exact target volume using committed dollop
     this._runDollopShader(anim, 1.0);
     this._recomputeInitialSpread();
-    this.targetTotalMass = this._computeTotalMass();
-    this.targetArea = this._computePaintArea();
+    this._updateTargetMetrics();
     this._runDollopShader(anim, 0.22);
 
     this._emitProgress(true);
@@ -1235,6 +1270,9 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
       this.initialColorSpread = snap.initialColorSpread;
       this.targetTotalMass = (typeof snap.targetTotalMass === 'number') ? snap.targetTotalMass : 0;
       this.targetArea = (typeof snap.targetArea === 'number') ? snap.targetArea : 0;
+      this.centroidU = (typeof snap.centroidU === 'number') ? snap.centroidU : 0.5;
+      this.centroidV = (typeof snap.centroidV === 'number') ? snap.centroidV : 0.5;
+      this.targetRadius = (typeof snap.targetRadius === 'number') ? snap.targetRadius : 0.14;
       this.lastWorkedRatio = snap.lastWorkedRatio;
       this.lastRmsDist = snap.lastRmsDist;
       this.addedPaintHexes = copySet(snap.addedPaintHexes);
@@ -1285,6 +1323,11 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     this.initialColorSpread = 90;
     this.targetTotalMass = 0;
     this.targetArea = 0;
+    this.centroidU = 0.5;
+    this.centroidV = 0.5;
+    this.targetRadius = 0.14;
+    this._currentMassRestore = 1.0;
+    this._currentGatherStrength = 0.0;
     this.lastWorkedRatio = 0;
     this.lastRmsDist = 0;
     this.addedPaintHexes.clear();
@@ -1342,7 +1385,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     gl.bindTexture(gl.TEXTURE_2D, this.metaFBO[this.curIdx].tex);
     gl.uniform1i(gl.getUniformLocation(prog, 'uMeta'), 1);
     gl.uniform2f(gl.getUniformLocation(prog, 'uTexel'), 1 / this.simW, 1 / this.simH);
-    gl.uniform1f(gl.getUniformLocation(prog, 'uAreaBias'), clamp(areaBias, -0.55, 0.65));
+    gl.uniform1f(gl.getUniformLocation(prog, 'uAreaBias'), clamp(areaBias, -0.85, 0.85));
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, dstP.fb);
     gl.viewport(0, 0, dstP.w, dstP.h);
@@ -1368,6 +1411,41 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
       if (m > 0.02) sum += m;
     }
     return sum;
+  };
+
+  PaintCanvas.prototype._computePaintMetrics = function () {
+    var pb = this.analysisPaintBuf;
+    var mass = 0;
+    var area = 0;
+    var sx = 0;
+    var sy = 0;
+    for (var y = 0; y < ANALYSIS_H; y++) {
+      var row = y * ANALYSIS_W;
+      var v = (y + 0.5) / ANALYSIS_H;
+      for (var x = 0; x < ANALYSIS_W; x++) {
+        var m = pb[(row + x) * 4 + 3] / 255;
+        if (m > 0.02) {
+          mass += m;
+          sx += ((x + 0.5) / ANALYSIS_W) * m;
+          sy += v * m;
+        }
+        if (m > 0.10) area++;
+      }
+    }
+    var cx = mass > 0.02 ? (sx / mass) : 0.5;
+    var cy = mass > 0.02 ? (sy / mass) : 0.5;
+    return { mass: mass, area: area, cx: cx, cy: cy };
+  };
+
+  PaintCanvas.prototype._updateTargetMetrics = function () {
+    var mt = this._computePaintMetrics();
+    this.targetTotalMass = mt.mass;
+    this.targetArea = mt.area;
+    this.centroidU = mt.cx;
+    this.centroidV = mt.cy;
+    var aspect = this.viewW / Math.max(1, this.viewH);
+    var areaFrac = mt.area / (ANALYSIS_W * ANALYSIS_H);
+    this.targetRadius = clamp(Math.sqrt((areaFrac * aspect) / Math.PI), 0.07, 0.34);
   };
 
   PaintCanvas.prototype._recomputeInitialSpread = function () {
@@ -1670,7 +1748,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     gl.uniform2f(gl.getUniformLocation(prog, 'uCurr'), uv1.u, uv1.v);
     gl.uniform2f(gl.getUniformLocation(prog, 'uTexel'), 1 / this.simW, 1 / this.simH);
     gl.uniform1f(gl.getUniformLocation(prog, 'uAspect'), aspect);
-    gl.uniform1f(gl.getUniformLocation(prog, 'uBrushRad'), 0.084);
+    gl.uniform1f(gl.getUniformLocation(prog, 'uBrushRad'), 0.092);
     gl.uniform3f(gl.getUniformLocation(prog, 'uCarryColor'), this.carryR, this.carryG, this.carryB);
     gl.uniform1f(gl.getUniformLocation(prog, 'uCarryAmount'), this.carryAmount);
     gl.uniform1f(gl.getUniformLocation(prog, 'uWorkedRatio'), this.lastWorkedRatio);
@@ -1678,11 +1756,10 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     var tr = this.targetRgb || { r: 128, g: 128, b: 128 };
     gl.uniform3f(gl.getUniformLocation(prog, 'uTargetRgb'), tr.r / 255, tr.g / 255, tr.b / 255);
     gl.uniform1f(gl.getUniformLocation(prog, 'uConvergeStrength'), converge);
-    var curMass = this._computeTotalMass();
-    var massRestore = (this.targetTotalMass > 0.2 && curMass > 0.2)
-      ? clamp(this.targetTotalMass / curMass, 0.96, 1.04)
-      : 1.0;
-    gl.uniform1f(gl.getUniformLocation(prog, 'uMassRestore'), massRestore);
+    gl.uniform1f(gl.getUniformLocation(prog, 'uMassRestore'), this._currentMassRestore || 1.0);
+    gl.uniform2f(gl.getUniformLocation(prog, 'uCentroid'), this.centroidU, this.centroidV);
+    gl.uniform1f(gl.getUniformLocation(prog, 'uTargetRad'), this.targetRadius);
+    gl.uniform1f(gl.getUniformLocation(prog, 'uGatherStrength'), this._currentGatherStrength || 0.0);
     gl.uniform1f(gl.getUniformLocation(prog, 'uPhaseSeed'), this._phaseSeed);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, dstP.fb);
@@ -1731,8 +1808,22 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     this.knife.targetAngle = baseAng + tilt;
     this.knife.targetLift = 0.0;
 
+    // Refresh live paint metrics right before running incompressible substeps
+    if (this.hasPaint) {
+      var preMt = this._computePaintMetrics();
+      this.centroidU = preMt.cx;
+      this.centroidV = preMt.cy;
+      this._currentMassRestore = (this.targetTotalMass > 0.2 && preMt.mass > 0.2)
+        ? clamp(this.targetTotalMass / preMt.mass, 0.94, 1.08)
+        : 1.0;
+      var preRatio = (this.targetArea > 4) ? (preMt.area / this.targetArea) : 1.0;
+      this._currentGatherStrength = preRatio >= 0.96
+        ? clamp((preRatio - 0.92) * 2.5, 0.15, 1.0)
+        : 0.0;
+    }
+
     // Interpolate smoothly along drag path so fast gestures stay silky continuous
-    var steps = Math.max(1, Math.min(6, Math.ceil(dist / 14)));
+    var steps = Math.max(1, Math.min(8, Math.ceil(dist / 10)));
     var touchedPaint = false;
     var blendedNow = false;
     for (var s = 1; s <= steps; s++) {
@@ -1743,10 +1834,11 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
       var uv0 = this._ptrToUV(p0.x, p0.y);
       var uv1 = this._ptrToUV(p1.x, p1.y);
 
-      // Update finite blade carry residue from analysis buffer
+      // Update finite blade carry residue from analysis buffer (check start & end for fast exits)
+      var hit0 = this._sampleColorAtUV(uv0.u, uv0.v);
       var hit = this._sampleColorAtUV(uv1.u, uv1.v);
+      if (hit0 || hit) touchedPaint = true;
       if (hit) {
-        touchedPaint = true;
         if (this.carryAmount < 0.06) {
           this.carryR = hit.r;
           this.carryG = hit.g;
@@ -1773,19 +1865,25 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     }
 
     if (touchedPaint && this.hasPaint) {
-      // Surface-tension cohesion with free-flow area deadband [0.92 .. 1.14]
-      if (this._readAnalysis() && this.targetArea > 4) {
-        var curArea = this._computePaintArea();
-        var ratio = curArea / Math.max(8, this.targetArea);
-        if (ratio >= 0.92 && ratio <= 1.14) {
-          this._cohesionTick = ((this._cohesionTick || 0) + 1) % 2;
-          if (this._cohesionTick === 0) this._runCohesionPass(0.0);
-        } else if (ratio < 0.92) {
-          var expandBias = clamp((0.94 - ratio) * 2.4, 0, 0.55);
-          this._runCohesionPass(expandBias);
-        } else {
-          var shrinkBias = -clamp((ratio - 1.12) * 2.0, 0, 0.50);
-          this._runCohesionPass(shrinkBias);
+      // Responsive sharp-meniscus boundary area-lock & centroid tracking
+      if (this._readAnalysis()) {
+        var postMt = this._computePaintMetrics();
+        this.centroidU = postMt.cx;
+        this.centroidV = postMt.cy;
+        if (this.targetArea > 4) {
+          var ratio = postMt.area / Math.max(8, this.targetArea);
+          if (ratio < 0.95) {
+            var expandBias = clamp((0.97 - ratio) * 3.2, 0.08, 0.85);
+            var passes = ratio < 0.78 ? 3 : (ratio < 0.88 ? 2 : 1);
+            for (var ep = 0; ep < passes; ep++) this._runCohesionPass(expandBias);
+          } else if (ratio > 1.08) {
+            var shrinkBias = -clamp((ratio - 1.06) * 2.8, 0.08, 0.80);
+            var sPasses = ratio > 1.22 ? 2 : 1;
+            for (var sp = 0; sp < sPasses; sp++) this._runCohesionPass(shrinkBias);
+          } else {
+            this._cohesionTick = ((this._cohesionTick || 0) + 1) % 2;
+            if (this._cohesionTick === 0) this._runCohesionPass(0.0);
+          }
         }
       }
       this._notifyFirstStir();
@@ -2113,8 +2211,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     this.stirPhaseNotified = false;
     this.carryAmount = 0;
     this._recomputeInitialSpread();
-    this.targetTotalMass = this._computeTotalMass();
-    this.targetArea = this._computePaintArea();
+    this._updateTargetMetrics();
     this._emitProgress(true);
     this._updateRestPose();
     this.needsDisplay = true;
