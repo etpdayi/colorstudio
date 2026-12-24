@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Renk Atölyesi — Boya Karıştırma Stüdyosu</title>
+  <meta name="description" content="Kubelka-Munk spektral pigment karışımı ile renk eşleştirme ve serbest karıştırma atölyesi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Top Slim Studio Bar -->
+    <header class="studio-bar" role="banner">
+      <div class="brand-group">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <path d="M16 3C16 3 6.5 13.6 6.5 20.2C6.5 25.4 10.75 29.5 16 29.5C21.25 29.5 25.5 25.4 25.5 20.2C25.5 13.6 16 3 16 3Z" fill="currentColor" opacity="0.16"/>
+            <path d="M16 4.2C16 4.2 7.5 14 7.5 20C7.5 24.7 11.3 28.5 16 28.5C20.7 28.5 24.5 24.7 24.5 20C24.5 14 16 4.2 16 4.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M12.2 18.8C11.4 20.9 12.1 23.4 14 24.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="19.2" cy="17.5" r="2.2" fill="#B68B40"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1 class="brand-title" id="brandTitle">RENK ATÖLYESİ</h1>
+        </div>
+      </div>
+
+      <nav class="mode-switch" aria-label="Mod Seçimi">
+        <button type="button" class="mode-pill is-active" id="modeMatchBtn" data-mode="match">Eşleştir</button>
+        <button type="button" class="mode-pill" id="modeFreeBtn" data-mode="free">Serbest Karışım</button>
+      </nav>
+
+      <div class="bar-actions">
+        <button type="button" class="bar-btn bar-daily" id="openDailyBtn" aria-label="Günlük Meydan Okumalar">
+          <span class="bar-btn-label" id="dailyBtnLabel">Günlük</span>
+          <span class="daily-dots" id="headerDailyDots" aria-hidden="true">
+            <span class="daily-dot" data-idx="0"></span>
+            <span class="daily-dot" data-idx="1"></span>
+            <span class="daily-dot" data-idx="2"></span>
+          </span>
+        </button>
+
+        <button type="button" class="bar-btn" id="openSwatchBookBtn" aria-label="Kartela">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="6.5" height="13" rx="1.5"/>
+            <rect x="11" y="3.5" width="6.5" height="13" rx="1.5"/>
+            <circle cx="5.75" cy="13.2" r="1"/>
+          </svg>
+          <span class="bar-btn-label" id="swatchBookBtnLabel">Kartela</span>
+          <span class="count-badge" id="swatchCountBadge">0</span>
+        </button>
+
+        <button type="button" class="bar-icon-btn" id="openSettingsBtn" aria-label="Ayarlar" title="Ayarlar">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="2.7"/>
+            <path d="M10 2.5v1.9M10 15.6v1.9M2.5 10h1.9M15.6 10h1.9M4.7 4.7l1.35 1.35M13.95 13.95l1.35 1.35M15.3 4.7l-1.35 1.35M6.05 13.95L4.7 15.3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Asymmetric 2-Column Studio Workbench -->
+    <main class="workbench" id="workbench">
+      <!-- Left Studio Console -->
+      <aside class="studio-console">
+        <!-- 1. Pantone-Style Physical Specimen Card -->
+        <section class="specimen-card" id="specimenCard" aria-live="polite">
+          <div class="specimen-window-wrap">
+            <div class="specimen-window" id="specimenWindow">
+              <span class="specimen-tag" id="specimenTag">Standart</span>
+              <span class="specimen-stamp" id="specimenBestStamp" hidden>
+                <span class="stamp-label" id="bestStampLabel">En İyi</span>
+                <strong id="bestStampValue">%0</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="specimen-body">
+            <div class="specimen-head">
+              <div>
+                <div class="specimen-kicker" id="specimenKicker">HEDEF RENK</div>
+                <h2 class="specimen-name" id="specimenName">—</h2>
+              </div>
+              <button type="button" class="hex-pill" id="specimenHexBtn" title="HEX Kopyala">
+                <span id="specimenHexText">#------</span>
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <rect x="5" y="5" width="8" height="8" rx="1.5"/>
+                  <path d="M3 10.5V4a1.5 1.5 0 0 1 1.5-1.5H10"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Match Mode Meta Row -->
+            <div class="specimen-meta" id="matchMetaRow">
+              <span class="meta-chip" id="difficultyBadge">★☆☆</span>
+              <span class="meta-chip" id="avgBadge">Ort: —</span>
+              <span class="meta-chip meta-subseason" id="targetSeasonChip">—</span>
+            </div>
+
+            <!-- Free Mix Readouts -->
+            <div class="free-readouts" id="freeReadouts" hidden>
+              <div class="readout-grid">
+                <button type="button" class="readout-cell" id="freeRgbCopyBtn" title="RGB Kopyala">
+                  <span class="readout-label">RGB</span>
+                  <span class="readout-val" id="freeRgbVal">—</span>
+                </button>
+                <button type="button" class="readout-cell" id="freeHsbCopyBtn" title="HSB Kopyala">
+                  <span class="readout-label">HSB</span>
+                  <span class="readout-val" id="freeHsbVal">—</span>
+                </button>
+              </div>
+              <div class="free-bottom-row">
+                <span class="meta-chip meta-subseason" id="freeSeasonChip">—</span>
+                <button type="button" class="btn-save-free" id="saveFreeSwatchBtn" disabled>
+                  Kartelaya Kaydet
+                </button>
+              </div>
+            </div>
+
+            <!-- Gamut Reachability Banner (Pick-a-Color mode) -->
+            <div class="gamut-banner" id="gamutBanner" hidden></div>
+          </div>
+        </section>
+
+        <!-- 2. Mode & Filter Strip -->
+        <section class="filter-strip" id="filterStrip" aria-label="Palet ve Hedef Seçimi">
+          <div class="select-wrap">
+            <select id="seasonSelect" class="studio-select" aria-label="Mevsim Paleti">
+              <option value="standard">Standart Palet</option>
+              <option value="spring">İlkbahar</option>
+              <option value="summer">Yaz</option>
+              <option value="autumn">Sonbahar</option>
+              <option value="winter">Kış</option>
+            </select>
+          </div>
+          <button type="button" class="strip-btn" id="pickColorBtn">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11.6 2.4a1.7 1.7 0 0 1 2.4 2.4L6.2 12.6l-3.2.8.8-3.2 7.8-7.8Z"/>
+              <path d="M9.6 4.4l2 2"/>
+            </svg>
+            <span id="pickColorBtnLabel">Renk Seç</span>
+          </button>
+          <button type="button" class="strip-btn strip-toggle" id="shuffleToggleBtn" aria-pressed="false">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 4.5h2.5c1.8 0 2.6 7 5 7H14"/>
+              <path d="M2 11.5h2.5c1.8 0 2.6-7 5-7H14"/>
+              <path d="M12 2.5l2 2-2 2M12 9.5l2 2-2 2"/>
+            </svg>
+            <span id="shuffleBtnLabel">Karıştır</span>
+          </button>
+        </section>
+
+        <!-- 3. Live Atelier Telemetry Card -->
+        <section class="telemetry-card" aria-label="Atölye Telemetrisi">
+          <div class="telemetry-row">
+            <div class="telemetry-head">
+              <span class="telemetry-label" id="dropMeterLabel">DAMLA ÖLÇER</span>
+              <span class="telemetry-value" id="dropCountText">0 / 10</span>
+            </div>
+            <div class="pip-meter" id="pipMeter" role="meter" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+          </div>
+
+          <div class="telemetry-row">
+            <div class="telemetry-head">
+              <span class="telemetry-label" id="homogeneityLabel">KARIŞIM HOMOJENLİĞİ</span>
+              <span class="telemetry-value is-status" id="homogeneityText">Karıştırmaya başla</span>
+            </div>
+            <div class="blend-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="blendProgressBar">
+              <div class="blend-fill" id="blendFill"></div>
+            </div>
+          </div>
+
+          <div class="telemetry-row telemetry-recipe-row">
+            <span class="telemetry-label" id="activeRecipeLabel">AKTİF REÇETE</span>
+            <div class="recipe-chips" id="activeRecipeChips">
+              <span class="recipe-empty" id="recipeEmptyText">Henüz boya eklenmedi</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Main Stage -->
+      <section class="studio-stage">
+        <!-- 1. Porcelain Mixing Slab -->
+        <div class="slab-frame" id="slabFrame">
+          <span class="slab-rivet rivet-tl" aria-hidden="true"></span>
+          <span class="slab-rivet rivet-tr" aria-hidden="true"></span>
+          <span class="slab-rivet rivet-bl" aria-hidden="true"></span>
+          <span class="slab-rivet rivet-br" aria-hidden="true"></span>
+          <canvas id="paintCanvas" aria-label="Boya karıştırma tablası"></canvas>
+          <div class="slab-hint" id="slabHint">
+            <span class="slab-hint-dot" aria-hidden="true"></span>
+            <span id="slabHintText">Boya ekle ve spatula ile karıştır</span>
+          </div>
+        </div>
+
+        <!-- 2. Sculpted 9-Well Ceramic Pigment Tray -->
+        <div class="pigment-tray-wrap">
+          <div class="pigment-tray" id="pigmentTray" role="group" aria-label="9 Gözlü Pigment Paleti"></div>
+        </div>
+
+        <!-- 3. Action Dock -->
+        <div class="action-dock">
+          <button type="button" class="dock-btn" id="undoBtn" disabled>
+            <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 7h6.5a3.5 3.5 0 0 1 0 7H8"/>
+              <path d="M7.5 4.2 4.4 7l3.1 2.8"/>
+            </svg>
+            <span id="undoBtnLabel">Geri Al</span>
+          </button>
+
+          <button type="button" class="dock-btn" id="clearBtn" disabled>
+            <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 5h11"/>
+              <path d="M7 5V3.5h4V5"/>
+              <path d="M5.2 5l.7 9.5a1.2 1.2 0 0 0 1.2 1.1h3.8a1.2 1.2 0 0 0 1.2-1.1L12.8 5"/>
+            </svg>
+            <span id="clearBtnLabel">Temizle</span>
+          </button>
+
+          <button type="button" class="dock-btn" id="tossHalfBtn" disabled>
+            <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="9" r="6"/>
+              <path d="M9 3v12"/>
+              <path d="M9 3a6 6 0 0 1 0 12" fill="currentColor" opacity="0.22"/>
+            </svg>
+            <span id="tossHalfBtnLabel">Yarısını At</span>
+          </button>
+
+          <button type="button" class="dock-btn dock-primary" id="doneBtn" disabled>
+            <span id="doneBtnLabel">Tamamla!</span>
+            <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.8 9.4l3.5 3.5L14.2 5.6"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Result Comparison Overlay -->
+  <div class="modal-backdrop" id="resultModal" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal-card result-card">
+      <button type="button" class="modal-close" data-close="resultModal" aria-label="Kapat">×</button>
+
+      <div class="result-split" aria-label="Renk karşılaştırması">
+        <div class="split-half split-target" id="resultTargetHalf">
+          <span class="split-badge" id="resultTargetBadge">HEDEF</span>
+        </div>
+        <div class="split-half split-mixed" id="resultMixedHalf">
+          <span class="split-badge" id="resultMixedBadge">SENİN KARIŞIMIN</span>
+        </div>
+      </div>
+
+      <div class="result-body">
+        <div class="result-score-row">
+          <div>
+            <div class="result-kicker" id="resultTitle">EŞLEŞME SONUCU</div>
+            <div class="result-score-num" id="resultScoreNum">%0</div>
+          </div>
+          <div class="result-stats-pills">
+            <span class="stat-pill" id="resultBestPill">En İyi: %0</span>
+            <span class="stat-pill" id="resultAvgPill">Ort: %0</span>
+            <span class="stat-pill is-sage" id="resultSavedPill">Kartelaya kaydedildi</span>
+            <span class="stat-pill is-gold" id="resultNewBestPill" hidden>Yeni Rekor!</span>
+          </div>
+        </div>
+
+        <div class="result-swatches-info">
+          <div class="info-col">
+            <span class="info-label" id="resTargetLabel">Hedef</span>
+            <strong class="info-name" id="resTargetName">—</strong>
+            <button type="button" class="hex-mini" id="resTargetHex">#------</button>
+          </div>
+          <div class="info-col is-right">
+            <span class="info-label" id="resMixedLabel">Karışımın</span>
+            <strong class="info-name" id="resMixedName">—</strong>
+            <button type="button" class="hex-mini" id="resMixedHex">#------</button>
+          </div>
+        </div>
+
+        <div class="result-recipe-box">
+          <span class="telemetry-label" id="resRecipeLabel">KULLANILAN REÇETE</span>
+          <div class="recipe-chips" id="resRecipeChips"></div>
+        </div>
+
+        <div class="result-daily-panel" id="resultDailyPanel" hidden>
+          <div class="daily-stars-row" id="resultDailyStars"></div>
+          <div class="daily-countdown-row">
+            <span id="resultCountdownText">—</span>
+            <button type="button" class="link-btn" id="resYesterdayBtn">Dünün Çözümleri</button>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" class="btn-secondary" id="retryBtn">Tekrar Dene</button>
+          <button type="button" class="btn-primary" id="nextColorBtn">Sonraki Renk</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Modal -->
+  <div class="modal-backdrop" id="dailyModal" hidden role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle">
+    <div class="modal-card daily-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="dailyModalTitle">Günlük Meydan Okumalar</h2>
+          <p class="modal-sub" id="dailyCountdownLabel">Yeni renklere kalan: —</p>
+        </div>
+        <button type="button" class="modal-close" data-close="dailyModal" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="daily-tiers" id="dailyTiers"></div>
+
+      <div class="yesterday-wrap">
+        <button type="button" class="yesterday-toggle" id="toggleYesterdayBtn" aria-expanded="false">
+          <span id="yesterdayToggleLabel">Dünün Çözümleri</span>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6l4 4 4-4"/>
+          </svg>
+        </button>
+        <div class="yesterday-list" id="yesterdayList" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pick a Color Modal -->
+  <div class="modal-backdrop" id="pickModal" hidden role="dialog" aria-modal="true" aria-labelledby="pickModalTitle">
+    <div class="modal-card pick-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="pickModalTitle">Renk Seç</h2>
+          <p class="modal-sub" id="pickModalSub">İstediğin herhangi bir HEX rengini karıştırmayı dene.</p>
+        </div>
+        <button type="button" class="modal-close" data-close="pickModal" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="pick-preview-row">
+        <div class="pick-swatch" id="pickPreviewSwatch"></div>
+        <div class="pick-controls">
+          <label class="field-label" for="pickHexInput" id="pickHexLabel">HEX Kodu</label>
+          <div class="hex-input-group">
+            <input type="text" id="pickHexInput" class="studio-input mono" value="#C85A32" maxlength="7" spellcheck="false" autocomplete="off">
+            <input type="color" id="pickNativeColor" class="native-color-input" value="#C85A32" aria-label="Renk seçici">
+          </div>
+          <div class="pick-closest" id="pickClosestName">—</div>
+        </div>
+      </div>
+
+      <div class="pick-gamut-box" id="pickGamutBox"></div>
+      <div class="pick-palette-strip" id="pickPaletteStrip" aria-label="Sentezlenen 9 boya"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close="pickModal" id="pickCancelBtn">İptal</button>
+        <button type="button" class="btn-primary" id="applyPickedColorBtn">Bu Rengi Eşleştir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Swatch Book Drawer (Kartela) -->
+  <div class="drawer-backdrop" id="swatchDrawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2 class="modal-title" id="drawerTitle">Kartela</h2>
+          <p class="modal-sub" id="drawerSub">Kaydedilmiş renkler ve reçeteler</p>
+        </div>
+        <button type="button" class="modal-close" data-close="swatchDrawer" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="drawer-toolbar">
+        <input type="search" id="swatchSearchInput" class="studio-input" placeholder="İsim veya #HEX ara...">
+        <div class="view-toggle" role="group" aria-label="Görünüm">
+          <button type="button" class="view-btn is-active" id="viewDollopBtn" data-view="dollop">Damla</button>
+          <button type="button" class="view-btn" id="viewFlatBtn" data-view="flat">Düz</button>
+        </div>
+      </div>
+
+      <div class="drawer-filters">
+        <select id="swatchSortSelect" class="studio-select compact" aria-label="Sırala">
+          <option value="newest">En Yeni</option>
+          <option value="hex">HEX</option>
+          <option value="hue">Ton</option>
+        </select>
+        <select id="swatchFilterSelect" class="studio-select compact" aria-label="Filtrele">
+          <option value="all">Tümü</option>
+          <option value="favorites">Favoriler</option>
+        </select>
+        <button type="button" class="strip-btn compact" id="newPaletteBtn">+ Palet</button>
+        <button type="button" class="strip-btn compact" id="toggleSelectModeBtn">Seç</button>
+      </div>
+
+      <!-- Inline New Palette Form -->
+      <div class="inline-palette-form" id="newPaletteForm" hidden>
+        <input type="text" id="newPaletteNameInput" class="studio-input" placeholder="Palet adı..." maxlength="40">
+        <button type="button" class="btn-primary compact" id="createPaletteSubmitBtn">Ekle</button>
+      </div>
+
+      <!-- Custom Palette Pills -->
+      <div class="custom-palettes-row" id="customPalettesRow" hidden></div>
+
+      <!-- Bulk Actions Bar -->
+      <div class="bulk-bar" id="bulkBar" hidden>
+        <span id="bulkCountLabel">0 seçili</span>
+        <div class="bulk-actions">
+          <select id="bulkPaletteSelect" class="studio-select compact" aria-label="Palete ata"></select>
+          <button type="button" class="strip-btn compact" id="bulkAssignBtn">Ata</button>
+          <button type="button" class="strip-btn compact is-danger" id="bulkDeleteBtn">Sil</button>
+        </div>
+      </div>
+
+      <div class="swatch-list" id="swatchList"></div>
+    </aside>
+  </div>
+
+  <!-- Settings & Guide Modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsModalTitle">Ayarlar</h2>
+        <button type="button" class="modal-close" data-close="settingsModal" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="settings-tabs" role="tablist">
+        <button type="button" class="tab-btn is-active" id="tabPrefsBtn" role="tab" aria-selected="true" data-tab="prefs">Tercihler</button>
+        <button type="button" class="tab-btn" id="tabGuideBtn" role="tab" aria-selected="false" data-tab="guide">Nasıl Oynanır</button>
+      </div>
+
+      <div class="tab-panel" id="tabPrefsPanel">
+        <div class="setting-row">
+          <span class="setting-label" id="langSettingLabel">Dil</span>
+          <div class="segmented" id="langSegmented">
+            <button type="button" data-lang="tr" class="seg-btn">Türkçe</button>
+            <button type="button" data-lang="en" class="seg-btn">English</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label" id="themeSettingLabel">Tema</span>
+          <div class="segmented" id="themeSegmented">
+            <button type="button" data-theme-choice="light" class="seg-btn" id="themeLightBtn">Aydınlık</button>
+            <button type="button" data-theme-choice="dark" class="seg-btn" id="themeDarkBtn">Gece</button>
+            <button type="button" data-theme-choice="auto" class="seg-btn" id="themeAutoBtn">Sistem</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label" id="soundSettingLabel">Ses</span>
+          <div class="segmented" id="soundSegmented">
+            <button type="button" data-sound="true" class="seg-btn" id="soundOnBtn">Açık</button>
+            <button type="button" data-sound="false" class="seg-btn" id="soundOffBtn">Kapalı</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label" id="handSettingLabel">Spatula Eli</span>
+          <div class="segmented" id="handSegmented">
+            <button type="button" data-hand="right" class="seg-btn" id="handRightBtn">Sağ El</button>
+            <button type="button" data-hand="left" class="seg-btn" id="handLeftBtn">Sol El</button>
+          </div>
+        </div>
+
+        <div class="setting-danger">
+          <button type="button" class="btn-danger" id="resetAllBtn">Tüm Kayıtları Sil</button>
+        </div>
+      </div>
+
+      <div class="tab-panel guide-panel" id="tabGuidePanel" hidden>
+        <div class="guide-step">
+          <span class="guide-num">1</span>
+          <div>
+            <strong id="guide1Title">Pigment Ekle</strong>
+            <p id="guide1Desc">9 gözlü porselen paletten boyalara dokunarak (veya 1–9 tuşlarıyla) tablaya en fazla 10 damla ekle.</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">2</span>
+          <div>
+            <strong id="guide2Title">Spatula ile Karıştır</strong>
+            <p id="guide2Desc">Tablada sürükleyerek boyaları homojen hale getir. Sarı ve kobalt gerçek pigment fiziğiyle yeşile dönüşür.</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">3</span>
+          <div>
+            <strong id="guide3Title">İnce Ayar: Yarısını At</strong>
+            <p id="guide3Desc">Karışım homojen olduğunda "Yarısını At" ile miktarları yarıya bölüp 10 damla limitini aşmadan hassas oranlar yakala.</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">4</span>
+          <div>
+            <strong id="guide4Title">Kısayollar</strong>
+            <p id="guide4Desc">1–9: Boya ekle · Z: Geri Al · Enter: Tamamla / Sonraki · Esc: Pencereyi kapat.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+  <!-- Classic Script Load Order (Zero-Build, file://-safe) -->
+  <script src="color-data.js"></script>
+  <script src="color-engine.js"></script>
+  <script src="storage.js"></script>
+  <script src="audio.js"></script>
+  <script src="paint-canvas.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
