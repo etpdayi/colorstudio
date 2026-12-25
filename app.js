@@ -13,7 +13,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
   // Built-in bilingual dictionary (merged with DATA.I18N if present)
   var BUILTIN_I18N = {
     tr: {
-      brandTitle: 'RENK ATÖLYESİ',
+      brandTitle: 'ColorStudio',
       modeMatch: 'Eşleştir',
       modeFree: 'Serbest Karışım',
       daily: 'Günlük',
@@ -134,7 +134,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
       deletedToast: 'Silindi'
     },
     en: {
-      brandTitle: 'RENK ATÖLYESİ',
+      brandTitle: 'ColorStudio',
       modeMatch: 'Match',
       modeFree: 'Free Mix',
       daily: 'Daily',
@@ -260,7 +260,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     if (STORAGE && typeof STORAGE.getSettings === 'function') {
       return STORAGE.getSettings();
     }
-    return { lang: 'tr', theme: 'light', sound: true, handedness: 'right' };
+    return { lang: 'en', theme: 'light', sound: true, handedness: 'right' };
   }
 
   var state = {
@@ -325,7 +325,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
   }
 
   function t(key, vars) {
-    var lang = state.settings.lang === 'en' ? 'en' : 'tr';
+    var lang = state.settings.lang === 'tr' ? 'tr' : 'en';
     var str = (BUILTIN_I18N[lang] && BUILTIN_I18N[lang][key])
       || (DATA.I18N && DATA.I18N[lang] && DATA.I18N[lang][key])
       || key;
@@ -785,7 +785,10 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
      ======================================================================== */
 
   function renderI18nText() {
-    document.documentElement.lang = state.settings.lang === 'en' ? 'en' : 'tr';
+    document.documentElement.lang = state.settings.lang === 'tr' ? 'tr' : 'en';
+    document.title = state.settings.lang === 'tr'
+      ? 'ColorStudio — Boya Karıştırma Stüdyosu'
+      : 'ColorStudio — Paint Mixing Studio';
     els.brandTitle.textContent = t('brandTitle');
     els.modeMatchBtn.textContent = t('modeMatch');
     els.modeFreeBtn.textContent = t('modeFree');

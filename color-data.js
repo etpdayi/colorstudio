@@ -267,7 +267,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
 
   var I18N = {
     tr: {
-      appTitle: 'Renk Atölyesi',
+      appTitle: 'ColorStudio',
       appSubtitle: 'Boya Karıştırma Stüdyosu',
       tagline: 'Fiziksel pigment karışımı ile hedef rengi yakala.',
 
@@ -418,7 +418,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
     },
 
     en: {
-      appTitle: 'Renk Atölyesi',
+      appTitle: 'ColorStudio',
       appSubtitle: 'Paint Mixing Studio',
       tagline: 'Match the target shade with real subtractive pigment mixing.',
 

@@ -3,13 +3,13 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
 (function (ns) {
   'use strict';
 
-  var STORAGE_KEY = 'renk_atolyesi_v1';
+  var STORAGE_KEY = 'colorstudio_v1';
   var memoryFallback = null;
 
   function defaultData() {
     return {
       settings: {
-        lang: 'tr',
+        lang: 'en',
         theme: 'light',
         sound: true,
         handedness: 'right'
@@ -60,7 +60,7 @@ window.RenkAtolyesi = window.RenkAtolyesi || {};
 
     if (raw.settings && typeof raw.settings === 'object') {
       base.settings = {
-        lang: raw.settings.lang === 'en' ? 'en' : 'tr',
+        lang: raw.settings.lang === 'tr' ? 'tr' : 'en',
         theme: (raw.settings.theme === 'dark' || raw.settings.theme === 'auto') ? raw.settings.theme : 'light',
         sound: typeof raw.settings.sound === 'boolean' ? raw.settings.sound : true,
         handedness: raw.settings.handedness === 'left' ? 'left' : 'right'

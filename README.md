@@ -1,28 +1,34 @@
-# Renk Atölyesi
+# ColorStudio
 
-Gerçekçi WebGL boya karıştırma ve renk eşleştirme oyunu. Tamamen **zero-build** (kurulum ve derleme gerektirmeyen) statik HTML/CSS/JavaScript yapısıyla çalışır.
+Realistic WebGL oil/acrylic paint mixing and color matching studio. Completely **zero-build** static HTML/CSS/JavaScript — runs directly in the browser or over `file://`.
 
-## Özellikler
+## Features
 
-- **Akışkan WebGL Boya Motoru:** Gerçekçi Kubelka-Munk tabanlı pigment karıştırma, doğal parlaklık ve 3D menisküs gölgeleme.
-- **Eşleştir & Serbest Karışım Modları:** Standart ve mevsimlik paletler, rastgele karıştırılmış paletler ve özel renk seçici (`Renk Seç`).
-- **Günlük Bulmacalar:** Her gün tarih tabanlı olarak otomatik üretilen 3 bulmaca (Kolay, Orta, Zor) ve ertesi gün açılan **Dünün Cevapları**.
-- **Fiziksel Yarısını At Animasyonu:** 3 aşamalı kesme/sıyırma animasyonu ve anlık GPU tabanlı **Geri Al** desteği.
-- **Kartela (Renk Defteri):** Kayıtlı renkleri tarayıcı `localStorage` üzerinde saklama, arama, filtreleme ve özel palet oluşturma.
-- **TR / EN ve Tema Desteği:** Aydınlık Atölye ve Gece Stüdyosu temaları, sağ/sol el modu ve Web Audio ses efektleri.
+- **Fluid WebGL Paint Engine:** Kubelka-Munk subtractive pigment mixing, exact Jacobian mass-conserving brush advection, 3D meniscus relief, and wet specular lighting.
+- **Match & Free Mix Modes:** Standard and seasonal palettes, randomized shuffle palettes, and a custom **Pick Color** solver.
+- **Daily Challenges:** 3 deterministic puzzles generated automatically every day (Easy, Medium, Hard) plus **Yesterday's Answers**.
+- **3-Stage Toss Half:** Physical palette-knife slice and steel-scraper animation with instant GPU **Undo**.
+- **Swatch Book:** Save, search, sort, filter, and organize custom palettes in `localStorage`.
+- **English & Turkish:** Defaults to **English**; switch to **Türkçe** anytime in **Settings**. Includes Light & Night themes, right/left-handed knife modes, and procedural Web Audio SFX.
 
-## Yerel Çalıştırma
+## Run Locally
 
-Herhangi bir kurulum veya sunucu gerekmez:
+No build step or server required:
 
-- Doğrudan `index.html` dosyasını tarayıcında açabilirsin.
-- Windows'ta `oyna.bat` dosyasına çift tıklayarak oyunu hızlıca başlatabilirsin.
+- Open `index.html` directly in your browser.
+- On Windows, double-click `oyna.bat`.
 
-## Klavye Kısayolları
+## Keyboard Shortcuts
 
-| Tuş | İşlev |
+| Key | Action |
 | --- | --- |
-| `1` – `9` | İlgili boyadan 1 damla ekle |
-| `Z` | Son işlemi geri al |
-| `Enter` | Hazır karışımı tamamla / gönder |
-| `Escape` | Açık pencere veya çekmeceyi kapat |
+| `1` – `9` | Add 1 drop of the corresponding pigment |
+| `Z` | Undo last action |
+| `Enter` | Submit mix / Next color |
+| `Escape` | Close open modal or drawer |
+
+## Live Links
+
+- **GitHub:** https://github.com/etpdayi/colorstudio
+- **Vercel:** https://colorstudio.vercel.app *(or assigned team alias)*
+- **Render:** https://colorstudio.onrender.com
